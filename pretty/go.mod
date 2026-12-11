@@ -3,7 +3,7 @@ module github.com/natalie-o-perret/restish-plugins/pretty
 go 1.26.0
 
 require (
-	github.com/jedib0t/go-pretty/v6 v6.9.3
+	github.com/jedib0t/go-pretty/v6 v6.9.5
 	github.com/rest-sh/restish/v2 v2.3.0
 	golang.org/x/term v0.48.0
 )
