@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/natalie-o-perret/go-data/anonymize"
+	"github.com/natalie-o-perret/go-libs/data/anonymize"
 	"github.com/rest-sh/restish/v2/plugin"
 )
 
