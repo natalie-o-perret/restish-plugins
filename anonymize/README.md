@@ -5,7 +5,7 @@
 
 `restish-plugin-anonymize` builds the `restish-anonymize` response middleware
 for [Restish](https://rest.sh/). It applies
-[`go-data/anonymize`](https://pkg.go.dev/github.com/natalie-o-perret/go-data/anonymize)
+[`go-libs/data/anonymize`](https://pkg.go.dev/github.com/natalie-o-perret/go-libs/data/anonymize)
 before Restish renders decoded responses, so the same transformed data reaches
 JSON and formatter plugins such as `pretty`.
 
