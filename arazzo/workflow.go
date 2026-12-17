@@ -58,14 +58,14 @@ func run(_ string, args []string, client *plugin.CommandClient) error {
 	if err != nil {
 		return err
 	}
-	confirms, err := indexStepConfirms(workflow)
+	steps, err := indexStepExtensions(workflow)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
 	exec := &executor{client: client, sources: sources, params: indexParameterLocations(doc, workflow),
-		confirms: confirms, confirm: stepConfirmer(client, inputs, yes, cancel), confirmed: map[string]bool{}}
+		steps: steps, confirm: stepConfirmer(client, inputs, yes, cancel), confirmed: map[string]bool{}}
 	if err := collectInputs(client, inputsDoc, meta, sources, inputs); err != nil {
 		return err
 	}

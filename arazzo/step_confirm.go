@@ -2,56 +2,21 @@ package main
 
 import (
 	"context"
-	"fmt"
 
 	az "github.com/pb33f/libopenapi/arazzo"
-	high "github.com/pb33f/libopenapi/datamodel/high/arazzo"
 )
-
-// indexStepConfirms maps each operation to its step's x-restish-confirm. The
-// executor only sees the operation, so a confirmed one must belong to one step.
-func indexStepConfirms(workflow *high.Workflow) (map[string]string, error) {
-	confirms, seen := map[string]string{}, map[string]bool{}
-	for _, step := range workflow.Steps {
-		var message string
-		if step == nil {
-			continue
-		} else if step.Extensions != nil {
-			if node := step.Extensions.GetOrZero("x-restish-confirm"); node != nil {
-				if err := node.Decode(&message); err != nil {
-					return nil, fmt.Errorf("step %q: decode x-restish-confirm: %w", step.StepId, err)
-				}
-			}
-		}
-		if step.WorkflowId != "" {
-			if message != "" {
-				return nil, fmt.Errorf("step %q: x-restish-confirm needs an operation step", step.StepId)
-			}
-			continue
-		}
-		key := operationKey(step.OperationId, step.OperationPath)
-		if seen[key] && (message != "" || confirms[key] != "") {
-			return nil, fmt.Errorf("step %q: x-restish-confirm needs an operation no other step calls", step.StepId)
-		}
-		seen[key] = true
-		if message != "" {
-			confirms[key] = message
-		}
-	}
-	return confirms, nil
-}
 
 // confirmStep asks before a confirmed step's 1st request. Retries reuse the answer.
 func (e *executor) confirmStep(request *az.ExecutionRequest) error {
 	key := operationKey(request.OperationID, request.OperationPath)
-	if e.confirms[key] == "" || e.confirmed[key] {
+	if e.steps[key].Confirm == "" || e.confirmed[key] {
 		return nil
 	}
 	values := map[string]any{}
 	for _, parameter := range request.ResolvedParameters {
 		values["$request."+parameter.In+"."+parameter.Name] = parameter.Value
 	}
-	if err := e.confirm(e.confirms[key], values); err != nil {
+	if err := e.confirm(e.steps[key].Confirm, values); err != nil {
 		return err
 	}
 	e.confirmed[key] = true
