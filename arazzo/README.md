@@ -87,6 +87,21 @@ This table extension is the plugin's only custom output renderer.
 input values. Anything but `y` or `yes` cancels, including an empty answer.
 Pass `--yes` to skip the question, for example in scripts.
 
+To ask later, once earlier steps have filled in values, put `x-restish-confirm`
+on a step. It asks before the step's 1st request, and retries reuse the answer.
+On top of `{$inputs.NAME}`, `{$request.IN.NAME}` placeholders show the step's
+resolved parameters, such as `{$request.query.zone}`. A cancel stops the
+workflow, so failure actions don't run. The step's operation can't be called by
+another step in the same workflow.
+
+```yaml
+      - stepId: deletePet
+        operationId: deletePet
+        parameters:
+          - {name: petId, in: path, value: $steps.findPet.outputs.id}
+        x-restish-confirm: "Delete pet {$request.path.petId}?"
+```
+
 ## Use
 
 Given Restish APIs named `pets` and `owners`, the selector first lists pets.

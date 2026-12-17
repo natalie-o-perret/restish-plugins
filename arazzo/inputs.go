@@ -73,16 +73,18 @@ func collectInputs(client selectionClient, schema inputSchema, meta workflowMeta
 	return nil
 }
 
-// confirmRun asks before running when x-restish-workflow.confirm is set.
-// {$inputs.NAME} placeholders show the input values. It reads the answer with
-// Prompt because Restish 2.3.0's Confirm treats Enter at a terminal as yes.
-func confirmRun(client selectionClient, message string, inputs map[string]any, yes bool) error {
+// confirmRun asks before running a workflow or a step. Placeholders such as
+// {$inputs.NAME} show values. It reads the answer with Prompt because Restish
+// 2.3.0's Confirm treats Enter at a terminal as yes.
+func confirmRun(client selectionClient, message string, values map[string]any, yes bool) error {
 	if message == "" || yes {
 		return nil
 	}
-	for name, value := range inputs {
-		message = strings.ReplaceAll(message, "{$inputs."+name+"}", printable(fmt.Sprint(value)))
+	pairs := make([]string, 0, 2*len(values))
+	for expression, value := range values {
+		pairs = append(pairs, "{"+expression+"}", printable(fmt.Sprint(value)))
 	}
+	message = strings.NewReplacer(pairs...).Replace(message)
 	answer, err := client.Prompt(message+" [y/N] ", false)
 	if err != nil {
 		return err

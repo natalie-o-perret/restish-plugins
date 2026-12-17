@@ -58,15 +58,24 @@ func run(_ string, args []string, client *plugin.CommandClient) error {
 	if err != nil {
 		return err
 	}
-	exec := &executor{client: client, sources: sources, params: indexParameterLocations(doc, workflow)}
+	confirms, err := indexStepConfirms(workflow)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
+	exec := &executor{client: client, sources: sources, params: indexParameterLocations(doc, workflow),
+		confirms: confirms, confirm: stepConfirmer(client, inputs, yes, cancel), confirmed: map[string]bool{}}
 	if err := collectInputs(client, inputsDoc, meta, sources, inputs); err != nil {
 		return err
 	}
-	if err := confirmRun(client, meta.Confirm, inputs, yes); err != nil {
+	if err := confirmRun(client, meta.Confirm, inputValues(inputs), yes); err != nil {
 		return err
 	}
-	result, err := az.NewEngine(doc, exec, sources).RunWorkflow(context.Background(), workflow.WorkflowId, inputs)
-	if err != nil {
+	result, err := az.NewEngine(doc, exec, sources).RunWorkflow(ctx, workflow.WorkflowId, inputs)
+	if cause := context.Cause(ctx); cause != nil {
+		return cause
+	} else if err != nil {
 		return fmt.Errorf("run workflow: %w", err)
 	}
 	if !result.Success {

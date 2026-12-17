@@ -8,7 +8,7 @@ import (
 )
 
 func TestConfirmRun(t *testing.T) {
-	inputs := map[string]any{"petId": "7\x1b[2J"}
+	inputs := inputValues(map[string]any{"petId": "7\x1b[2J"})
 	client := &fakeInputClient{answer: &plugin.PromptResponseMsg{Value: " YES\n"}}
 	if err := confirmRun(client, "Delete pet {$inputs.petId}?", inputs, false); err != nil {
 		t.Fatal(err)
