@@ -48,15 +48,11 @@ func checkInputNames(schema inputSchema, inputs map[string]any) error {
 	return nil
 }
 
-// collectInputs fills missing inputs with the selector, then prompts for the
+// collectInputs fills missing inputs with the selectors, then prompts for the
 // remaining required ones. Inputs given as arguments skip both.
 func collectInputs(client selectionClient, schema inputSchema, meta workflowMeta, sources []*az.ResolvedSource, inputs map[string]any) error {
-	if meta.Select != nil && inputs[meta.Select.Input] == nil {
-		value, err := selectInput(client, meta.Select, sources)
-		if err != nil {
-			return err
-		}
-		inputs[meta.Select.Input] = value
+	if err := selectInputs(client, meta.Select, sources, inputs); err != nil {
+		return err
 	}
 	for _, name := range schema.Required {
 		if inputs[name] != nil {

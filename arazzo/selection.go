@@ -12,7 +12,7 @@ import (
 type workflowMeta struct {
 	Format  string     `yaml:"format"`
 	Columns []string   `yaml:"columns"`
-	Select  *selection `yaml:"select"`
+	Select  selections `yaml:"select"`
 	Confirm string     `yaml:"confirm"`
 }
 
