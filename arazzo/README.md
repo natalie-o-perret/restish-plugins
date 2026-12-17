@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/github/license/natalie-o-perret/restish-plugins)](LICENSE)
 
 `restish-plugin-arazzo` builds the `restish-arazzo` plugin, which adds
-`restish workflow run FILE`. It executes [Arazzo 1.0.x][arazzo-spec] documents
+`restish workflow run FILE [--yes] [NAME=VALUE ...]`. It executes [Arazzo 1.0.x][arazzo-spec] documents
 containing one workflow across existing Restish API profiles. Arazzo is an
 OpenAPI Initiative specification, not an RFC.
 
@@ -42,8 +42,9 @@ arazzo               0.1.0      capabilities: command
 - Each source `name` is a registered Restish API name.
 - Steps may use source-qualified `operationPath` or `operationId`. With multiple
   sources, qualify IDs as `$sourceDescriptions.SOURCE.OPERATION`.
-- Required string workflow inputs are prompted interactively unless supplied by
-  the API-backed selector below.
+- Workflow inputs come from `NAME=VALUE` arguments first. Missing ones come
+  from the API-backed selector below, then interactive prompts for required
+  inputs. Undeclared input names are rejected.
 - Non-string workflow inputs are not yet supported.
 - Primitive and array parameters are mapped into OpenAPI path, query, and
   header locations. Objects and non-default serialization styles are rejected.
@@ -68,6 +69,7 @@ x-restish-workflow:
     value: id
   format: table
   columns: [id, name]
+  confirm: "Record a view of pet {$inputs.petId}?"
 ```
 
 `select` makes one preflight request through the named Restish API, prints a
@@ -80,6 +82,10 @@ One selector is supported per workflow.
 `format: table` currently supports a single object. An explicit
 `RSH_OUTPUT_FORMAT` bypasses it and delegates the complete body to Restish.
 This table extension is the plugin's only custom output renderer.
+
+`confirm` asks before the workflow steps run. `{$inputs.NAME}` placeholders show
+input values. Anything but `y` or `yes` cancels, including an empty answer.
+Pass `--yes` to skip the question, for example in scripts.
 
 ## Use
 
@@ -177,6 +183,17 @@ $ restish workflow run ./arazzo.yaml
 1) Mochi
 2) Pixel
 Select petId [1-2]: 1
+┌────┬───────┐
+│ ID │ NAME  │
+├────┼───────┤
+│ 42 │ Mochi │
+└────┴───────┘
+```
+
+Pass inputs as arguments to skip the selector and prompts:
+
+```console
+$ restish workflow run ./arazzo.yaml petId=42
 ┌────┬───────┐
 │ ID │ NAME  │
 ├────┼───────┤
