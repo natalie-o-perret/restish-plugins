@@ -13,6 +13,10 @@ type executor struct {
 	sources []*az.ResolvedSource
 	params  parameterLocations
 	output  any
+
+	confirms  map[string]string // operation key -> x-restish-confirm
+	confirm   func(message string, values map[string]any) error
+	confirmed map[string]bool
 }
 
 type requestClient interface {
@@ -33,6 +37,9 @@ func (e *executor) Execute(_ context.Context, request *az.ExecutionRequest) (*az
 	}
 	body, err := decodeValue(request.RequestBody)
 	if err != nil {
+		return nil, err
+	}
+	if err := e.confirmStep(request); err != nil {
 		return nil, err
 	}
 	response, err := e.client.Do(&plugin.HTTPRequestMsg{Method: operation.method, URI: uri, Headers: headers, Body: body, ContentType: request.ContentType})
