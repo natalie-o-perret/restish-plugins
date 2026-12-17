@@ -32,14 +32,18 @@ func parseChoices(body any, cfg *selection) ([]string, []byte, error) {
 		if !ok {
 			return nil, nil, fmt.Errorf("select choice %d field %q is not a string", i+1, cfg.Value)
 		}
-		label = strings.Map(func(r rune) rune {
-			if unicode.IsGraphic(r) {
-				return r
-			}
-			return ' '
-		}, label)
 		values[i] = value
-		fmt.Fprintf(output, "%d) %s\n", i+1, label)
+		fmt.Fprintf(output, "%d) %s\n", i+1, printable(label))
 	}
 	return values, []byte(output.String()), nil
+}
+
+// printable replaces control characters so API values can't drive the terminal.
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsGraphic(r) {
+			return r
+		}
+		return ' '
+	}, s)
 }
