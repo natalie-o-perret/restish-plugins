@@ -13,6 +13,7 @@ type workflowMeta struct {
 	Format  string     `yaml:"format"`
 	Columns []string   `yaml:"columns"`
 	Select  *selection `yaml:"select"`
+	Confirm string     `yaml:"confirm"`
 }
 
 type selection struct {

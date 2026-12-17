@@ -15,10 +15,11 @@ func main() {
 	plugin.Run(plugin.Manifest{Name: "arazzo", Version: "0.1.0", RestishAPIVersion: 2, Hooks: []string{"command"}}, []plugin.CommandDecl{{Name: "workflow", Short: "Run Arazzo workflows"}}, run)
 }
 func run(_ string, args []string, client *plugin.CommandClient) error {
-	if len(args) != 2 || args[0] != "run" {
-		return fmt.Errorf("usage: restish workflow run FILE")
+	file, inputs, yes, err := parseRunArgs(args)
+	if err != nil {
+		return err
 	}
-	raw, err := os.ReadFile(args[1])
+	raw, err := os.ReadFile(file)
 	if err != nil {
 		return err
 	}
@@ -36,7 +37,7 @@ func run(_ string, args []string, client *plugin.CommandClient) error {
 	if result := az.Validate(doc); result != nil && result.HasErrors() {
 		return result
 	}
-	var inputsDoc struct{ Required []string }
+	var inputsDoc inputSchema
 	var meta workflowMeta
 	if workflow.Inputs != nil {
 		if err := workflow.Inputs.Decode(&inputsDoc); err != nil {
@@ -50,30 +51,19 @@ func run(_ string, args []string, client *plugin.CommandClient) error {
 			}
 		}
 	}
+	if err := checkInputNames(inputsDoc, inputs); err != nil {
+		return err
+	}
 	sources, err := loadSources(client, doc)
 	if err != nil {
 		return err
 	}
 	exec := &executor{client: client, sources: sources, params: indexParameterLocations(doc, workflow)}
-	inputs := map[string]any{}
-	if meta.Select != nil {
-		value, err := selectInput(client, meta.Select, sources)
-		if err != nil {
-			return err
-		}
-		inputs[meta.Select.Input] = value
+	if err := collectInputs(client, inputsDoc, meta, sources, inputs); err != nil {
+		return err
 	}
-	for _, name := range inputsDoc.Required {
-		if _, selected := inputs[name]; selected {
-			continue
-		}
-		answer, err := client.Prompt(name+": ", false)
-		if err != nil {
-			return err
-		} else if answer.Error != "" {
-			return fmt.Errorf("prompt: %s", answer.Error)
-		}
-		inputs[name] = answer.Value
+	if err := confirmRun(client, meta.Confirm, inputs, yes); err != nil {
+		return err
 	}
 	result, err := az.NewEngine(doc, exec, sources).RunWorkflow(context.Background(), workflow.WorkflowId, inputs)
 	if err != nil {
