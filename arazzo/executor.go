@@ -16,6 +16,8 @@ type executor struct {
 	steps     map[string]stepExtension // operation key -> x-restish-* settings
 	confirm   func(message string, values map[string]any) error
 	confirmed map[string]bool
+	choose    func(list any, cfg *selection) (any, error)
+	selected  map[string]any
 }
 
 type requestClient interface {
@@ -28,6 +30,9 @@ func (e *executor) Execute(_ context.Context, request *az.ExecutionRequest) (*az
 		return nil, err
 	}
 	if err := validateParameterLocations(operationKey(request.OperationID, request.OperationPath), request.Parameters, operation, e.params); err != nil {
+		return nil, err
+	}
+	if request, err = e.selectParameter(request); err != nil {
 		return nil, err
 	}
 	requests, err := e.httpRequests(operation, request)

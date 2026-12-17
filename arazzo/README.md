@@ -122,6 +122,22 @@ operation.
         outputs: {pets: $response.body}
 ```
 
+`x-restish-select` on a step picks one item of a list instead. The named
+`parameter` takes the list, usually an earlier step's output. It prints a
+numbered list of each item's `label` field, and the call gets the `value` field
+of the chosen item. Both are top-level string fields, as in the workflow
+`select`. Retries reuse the answer, and a step confirm shows the chosen value. A
+wrong answer stops the workflow. It can't use the same parameter as
+`x-restish-foreach`, and no other step can call the operation.
+
+```yaml
+      - stepId: getPet
+        operationId: getPet
+        parameters:
+          - {name: petId, in: path, value: $steps.getOwner.outputs.pets}
+        x-restish-select: {parameter: petId, label: name, value: id}
+```
+
 ## Use
 
 Given Restish APIs named `pets` and `owners`, the selector first lists pets.
