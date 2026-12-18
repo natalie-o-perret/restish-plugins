@@ -50,7 +50,7 @@ func TestCheckInputNames(t *testing.T) {
 
 func TestCollectInputs(t *testing.T) {
 	schema := inputSchema{Required: []string{"petId", "owner"}}
-	meta := workflowMeta{Select: &selection{Input: "petId", Source: "pets", Path: "/pets", Items: "pets", Label: "name", Value: "id"}}
+	meta := workflowMeta{Select: selections{{Input: "petId", Source: "pets", Path: "/pets", Items: "pets", Label: "name", Value: "id"}}}
 	sources := []*az.ResolvedSource{{Name: "pets"}}
 
 	client := new(fakeInputClient)

@@ -43,7 +43,7 @@ arazzo               0.1.0      capabilities: command
 - Steps may use source-qualified `operationPath` or `operationId`. With multiple
   sources, qualify IDs as `$sourceDescriptions.SOURCE.OPERATION`.
 - Workflow inputs come from `NAME=VALUE` arguments first. Missing ones come
-  from the API-backed selector below, then interactive prompts for required
+  from the API-backed selectors below, then interactive prompts for required
   inputs. Undeclared input names are rejected.
 - Non-string workflow inputs are not yet supported.
 - Primitive and array parameters are mapped into OpenAPI path, query, and
@@ -77,7 +77,16 @@ numbered list, and assigns the chosen `value` to `input`. The normal prompt for
 that input is skipped. `method` defaults to `GET`; `path` must start with `/`.
 The response can be an array of objects, or `items` can name one top-level
 array field. `label` and `value` name top-level string fields in each object.
-One selector is supported per workflow.
+
+`select` can also be a list of selectors. They run in order, and each one is
+skipped when its input is already set. Each `input` can only have one selector.
+
+```yaml
+x-restish-workflow:
+  select:
+    - {input: petId, source: pets, path: /pets, items: pets, label: name, value: id}
+    - {input: ownerId, source: owners, path: /owners, label: name, value: id}
+```
 
 `format: table` currently supports a single object. An explicit
 `RSH_OUTPUT_FORMAT` bypasses it and delegates the complete body to Restish.
