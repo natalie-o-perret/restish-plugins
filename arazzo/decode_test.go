@@ -20,3 +20,13 @@ func TestDecodeValueRecurses(t *testing.T) {
 		t.Fatalf("decoded = %#v", decoded)
 	}
 }
+
+func TestPointer(t *testing.T) {
+	value := map[string]any{"a/b": []any{"x", map[string]any{"~c": 7}}}
+	if got, ok := pointer(value, "/a~1b/1/~0c"); !ok || got != 7 {
+		t.Fatalf("pointer = %v, %t", got, ok)
+	}
+	if _, ok := pointer(value, "/a~1b/9"); ok {
+		t.Fatal("pointer found a missing index")
+	}
+}

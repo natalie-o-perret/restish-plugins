@@ -60,7 +60,12 @@ func selectInput(client selectionClient, cfg *selection, sources []*az.ResolvedS
 	if response.Status < 200 || response.Status >= 300 {
 		return nil, fmt.Errorf("select request: HTTP %d", response.Status)
 	}
-	values, output, err := parseChoices(response.Body, cfg)
+	return choose(client, response.Body, cfg)
+}
+
+// choose prints the choices in body and returns the value of the one picked.
+func choose(client selectionClient, body any, cfg *selection) (any, error) {
+	values, output, err := parseChoices(body, cfg)
 	if err != nil {
 		return nil, err
 	}
