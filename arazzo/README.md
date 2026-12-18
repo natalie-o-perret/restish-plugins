@@ -90,7 +90,7 @@ Pass `--yes` to skip the question, for example in scripts.
 To ask later, once earlier steps have filled in values, put `x-restish-confirm`
 on a step. It asks before the step's 1st request, and retries reuse the answer.
 On top of `{$inputs.NAME}`, `{$request.IN.NAME}` placeholders show the step's
-resolved parameters, such as `{$request.query.zone}`. A cancel stops the
+resolved parameters, such as `{$request.path.petId}`. A cancel stops the
 workflow, so failure actions don't run. The step's operation can't be called by
 another step in the same workflow.
 
@@ -100,6 +100,42 @@ another step in the same workflow.
         parameters:
           - {name: petId, in: path, value: $steps.findPet.outputs.id}
         x-restish-confirm: "Delete pet {$request.path.petId}?"
+```
+
+`x-restish-foreach` on a step sends its request once per item of a list. The
+named `parameter` takes the list, usually an earlier step's output, and each
+call gets one item. `item` is an optional JSON pointer into each item. The
+step's `$response.body` is the list of response bodies, in order. The step
+stops at the 1st response that isn't 2xx and uses it instead, so a
+`$statusCode == 200` success criterion fails the step. A step confirm asks once,
+before the 1st call. The same rule applies: no other step can call the
+operation.
+
+```yaml
+      - stepId: getPets
+        operationId: getPet
+        parameters:
+          - {name: petId, in: path, value: $steps.getOwner.outputs.pets}
+        successCriteria:
+          - condition: $statusCode == 200
+        x-restish-foreach: {parameter: petId, item: /id}
+        outputs: {pets: $response.body}
+```
+
+`x-restish-select` on a step picks one item of a list instead. The named
+`parameter` takes the list, usually an earlier step's output. It prints a
+numbered list of each item's `label` field, and the call gets the `value` field
+of the chosen item. Both are top-level string fields, as in the workflow
+`select`. Retries reuse the answer, and a step confirm shows the chosen value. A
+wrong answer stops the workflow. It can't use the same parameter as
+`x-restish-foreach`, and no other step can call the operation.
+
+```yaml
+      - stepId: getPet
+        operationId: getPet
+        parameters:
+          - {name: petId, in: path, value: $steps.getOwner.outputs.pets}
+        x-restish-select: {parameter: petId, label: name, value: id}
 ```
 
 ## Use
